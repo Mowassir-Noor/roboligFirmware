@@ -184,5 +184,4 @@
  .pio/libdeps/transmitter/RF24/nRF24L01.h \
  .pio/libdeps/transmitter/RF24/RF24.h \
  .pio/libdeps/transmitter/RF24/RF24_config.h \
- .pio/libdeps/transmitter/RF24/nRF24L01.h \
- .pio/libdeps/transmitter/RF24/printf.h
+ .pio/libdeps/transmitter/RF24/nRF24L01.h
