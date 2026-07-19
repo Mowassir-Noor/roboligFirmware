@@ -1,0 +1,1521 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RoboLig Wireless Bridge Visualizer</title>
+    <!-- Import Google Fonts (Orbitron for tech/numerical data, Inter for clean copy) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;700&family=Orbitron:wght@500;700;900&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --bg-color: #0b0f19;
+            --panel-bg: rgba(17, 24, 39, 0.7);
+            --border-color: rgba(255, 255, 255, 0.08);
+            --text-primary: #f3f4f6;
+            --text-secondary: #9ca3af;
+            
+            --accent-cyan: #06b6d4;
+            --accent-cyan-glow: rgba(6, 182, 212, 0.4);
+            --accent-green: #10b981;
+            --accent-green-glow: rgba(16, 185, 129, 0.4);
+            --accent-red: #ef4444;
+            --accent-red-glow: rgba(239, 68, 68, 0.4);
+            --accent-violet: #8b5cf6;
+            --accent-violet-glow: rgba(139, 92, 246, 0.3);
+            
+            --font-main: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            --font-numeric: 'JetBrains Mono', 'Fira Code', monospace;
+            --font-mono: 'JetBrains Mono', monospace;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            background-image: 
+                radial-gradient(at 0% 0%, rgba(31, 41, 55, 0.3) 0, transparent 50%),
+                radial-gradient(at 50% 0%, rgba(99, 102, 241, 0.15) 0, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(6, 182, 212, 0.1) 0, transparent 50%);
+            background-attachment: fixed;
+            color: var(--text-primary);
+            font-family: var(--font-main);
+            min-height: 100vh;
+            overflow-x: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        header {
+            border-bottom: 1px solid var(--border-color);
+            backdrop-filter: blur(12px);
+            background: rgba(10, 15, 30, 0.6);
+            padding: 1.25rem 2rem;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header-title-container {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .header-logo {
+            width: 2rem;
+            height: 2rem;
+            background: linear-gradient(135deg, var(--accent-cyan), var(--accent-violet));
+            border-radius: 0.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 0 15px var(--accent-cyan-glow);
+        }
+
+        .header-logo svg {
+            width: 1.25rem;
+            height: 1.25rem;
+            fill: #fff;
+        }
+
+        h1 {
+            font-family: var(--font-numeric);
+            font-weight: 700;
+            font-size: 1.25rem;
+            letter-spacing: 0.1rem;
+            background: linear-gradient(to right, #ffffff, #9ca3af);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .connection-badge {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--border-color);
+            border-radius: 2rem;
+            padding: 0.35rem 1rem;
+            font-size: 0.85rem;
+            font-weight: 500;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background-color: var(--accent-red);
+            box-shadow: 0 0 10px var(--accent-red-glow);
+            transition: all 0.3s ease;
+        }
+
+        .status-dot.connected {
+            background-color: var(--accent-green);
+            box-shadow: 0 0 10px var(--accent-green-glow);
+            animation: pulse-green 2s infinite;
+        }
+
+        @keyframes pulse-green {
+            0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
+            70% { box-shadow: 0 0 0 8px rgba(16, 185, 129, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+        }
+
+        main {
+            flex: 1;
+            max-width: 1400px;
+            width: 100%;
+            margin: 0 auto;
+            padding: 2rem;
+            display: grid;
+            grid-template-columns: 350px 1fr;
+            gap: 2rem;
+        }
+
+        @media (max-width: 900px) {
+            main {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        .panel {
+            background: var(--panel-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 1rem;
+            padding: 1.5rem;
+            backdrop-filter: blur(16px);
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.4);
+            display: flex;
+            flex-direction: column;
+            gap: 1.25rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .panel::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, var(--border-color), transparent);
+        }
+
+        .panel-title {
+            font-size: 0.9rem;
+            font-weight: 700;
+            letter-spacing: 0.05rem;
+            text-transform: uppercase;
+            color: var(--text-secondary);
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 0.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0.01) 100%);
+            border: 1px solid var(--border-color);
+            border-radius: 0.5rem;
+            color: var(--text-primary);
+            cursor: pointer;
+            font-family: var(--font-main);
+            font-weight: 500;
+            font-size: 0.95rem;
+            padding: 0.75rem 1rem;
+            text-align: center;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+
+        .btn:hover {
+            border-color: rgba(255, 255, 255, 0.2);
+            background: rgba(255, 255, 255, 0.08);
+            transform: translateY(-1px);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #0891b2 0%, #0891b2 100%);
+            border: 1px solid var(--accent-cyan);
+            box-shadow: 0 4px 15px rgba(6, 182, 212, 0.2);
+        }
+
+        .btn-primary:hover {
+            background: #0e7490;
+            border-color: #22d3ee;
+            box-shadow: 0 4px 20px rgba(6, 182, 212, 0.4);
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #b91c1c 0%, #991b1b 100%);
+            border: 1px solid var(--accent-red);
+            box-shadow: 0 4px 15px rgba(239, 68, 68, 0.2);
+        }
+
+        .btn-danger:hover {
+            background: #991b1b;
+            border-color: #f87171;
+            box-shadow: 0 4px 20px rgba(239, 68, 68, 0.4);
+        }
+
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 1rem;
+        }
+
+        .metric-card {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid var(--border-color);
+            border-radius: 0.75rem;
+            padding: 1rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.35rem;
+        }
+
+        .metric-label {
+            font-size: 0.75rem;
+            font-weight: 500;
+            text-transform: uppercase;
+            color: var(--text-secondary);
+            letter-spacing: 0.05rem;
+        }
+
+        .metric-val {
+            font-family: var(--font-numeric);
+            font-size: 1.75rem;
+            font-weight: 700;
+            color: #ffffff;
+            display: flex;
+            align-items: baseline;
+            gap: 0.25rem;
+        }
+
+        .metric-val span {
+            font-size: 0.85rem;
+            font-weight: 400;
+            color: var(--text-secondary);
+            font-family: var(--font-main);
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .input-group label {
+            font-size: 0.8rem;
+            font-weight: 500;
+            color: var(--text-secondary);
+        }
+
+        .input-field {
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid var(--border-color);
+            border-radius: 0.5rem;
+            color: #ffffff;
+            font-family: var(--font-main);
+            font-size: 0.95rem;
+            padding: 0.75rem;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .input-field:focus {
+            border-color: var(--accent-cyan);
+            box-shadow: 0 0 10px rgba(6, 182, 212, 0.15);
+        }
+
+        .console-container {
+            display: flex;
+            flex-direction: column;
+            height: calc(100vh - 12rem);
+            min-height: 500px;
+        }
+
+        .console-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(10, 15, 30, 0.8);
+            border: 1px solid var(--border-color);
+            border-bottom: none;
+            border-top-left-radius: 1rem;
+            border-top-right-radius: 1rem;
+            padding: 0.75rem 1.5rem;
+            font-size: 0.85rem;
+            font-weight: 500;
+        }
+
+        .console-controls {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .checkbox-container {
+            display: flex;
+            align-items: center;
+            gap: 0.35rem;
+            cursor: pointer;
+            user-select: none;
+            color: var(--text-secondary);
+        }
+
+        .checkbox-container input {
+            cursor: pointer;
+        }
+
+        .console-body {
+            flex: 1;
+            background: rgba(5, 7, 12, 0.9);
+            border: 1px solid var(--border-color);
+            border-bottom-left-radius: 1rem;
+            border-bottom-right-radius: 1rem;
+            font-family: var(--font-mono);
+            font-size: 0.85rem;
+            overflow-y: auto;
+            padding: 1.5rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            scrollbar-width: thin;
+            scrollbar-color: rgba(255, 255, 255, 0.1) transparent;
+        }
+
+        .console-body::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .console-body::-webkit-scrollbar-thumb {
+            background-color: rgba(255, 255, 255, 0.1);
+            border-radius: 3px;
+        }
+
+        .packet-row {
+            display: flex;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+            padding: 0.5rem 0;
+            transition: background-color 0.1s;
+        }
+
+        .packet-row:hover {
+            background: rgba(255, 255, 255, 0.02);
+        }
+
+        .packet-meta {
+            color: var(--accent-violet);
+            min-width: 180px;
+            font-weight: 500;
+        }
+
+        .packet-hex {
+            color: var(--accent-cyan);
+            flex: 1;
+            padding: 0 1rem;
+            word-break: break-all;
+        }
+
+        .packet-ascii {
+            color: var(--accent-green);
+            width: 250px;
+            white-space: pre-wrap;
+            word-break: break-all;
+            border-left: 1px solid var(--border-color);
+            padding-left: 1rem;
+        }
+
+        .info-alert {
+            background: rgba(6, 182, 212, 0.05);
+            border: 1px solid rgba(6, 182, 212, 0.2);
+            color: #22d3ee;
+            font-size: 0.85rem;
+            border-radius: 0.5rem;
+            padding: 0.75rem;
+            line-height: 1.4;
+        }
+
+        .main-content {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 1rem;
+        }
+
+        .dash-card {
+            background: rgba(17, 24, 39, 0.4);
+            border: 1px solid var(--border-color);
+            border-radius: 0.75rem;
+            padding: 1rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .dash-card:hover {
+            border-color: rgba(6, 182, 212, 0.3);
+            background: rgba(17, 24, 39, 0.6);
+            transform: translateY(-2px);
+        }
+
+        .dash-card-header {
+            font-size: 0.8rem;
+            font-weight: 700;
+            letter-spacing: 0.05rem;
+            text-transform: uppercase;
+            color: var(--text-secondary);
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 0.25rem;
+            margin-bottom: 0.25rem;
+        }
+
+        .dash-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.85rem;
+            gap: 0.5rem;
+        }
+
+        .dash-label {
+            color: var(--text-secondary);
+        }
+
+        .dash-value {
+            font-family: var(--font-numeric);
+            font-weight: 500;
+            color: #ffffff;
+        }
+
+        .progress-bar-container {
+            width: 80px;
+            height: 6px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent-cyan), var(--accent-violet));
+            border-radius: 3px;
+            width: 0%;
+            transition: width 0.2s ease;
+        }
+
+        .flag-pill {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0.15rem 0.5rem;
+            border-radius: 0.25rem;
+            font-size: 0.7rem;
+            font-weight: 700;
+            border: 1px solid var(--border-color);
+            background: rgba(255, 255, 255, 0.02);
+            color: rgba(255, 255, 255, 0.3);
+            text-transform: uppercase;
+            transition: all 0.3s ease;
+        }
+
+        .flag-pill.active {
+            color: #ffffff;
+            background: rgba(16, 185, 129, 0.2);
+            border-color: var(--accent-green);
+            text-shadow: 0 0 5px rgba(16, 185, 129, 0.5);
+        }
+
+        .flag-pill.active.danger {
+            background: rgba(239, 68, 68, 0.3);
+            border-color: var(--accent-red);
+            color: #ffffff;
+            animation: pulse-red-bg 1.5s infinite;
+        }
+
+        .badge-type {
+            font-size: 0.7rem;
+            font-weight: 700;
+            padding: 0.15rem 0.4rem;
+            border-radius: 0.25rem;
+            text-transform: uppercase;
+            display: inline-block;
+            text-align: center;
+            min-width: 140px;
+        }
+
+        .badge-vehicle {
+            background: rgba(6, 182, 212, 0.15);
+            border: 1px solid var(--accent-cyan);
+            color: #22d3ee;
+        }
+
+        .badge-arm {
+            background: rgba(139, 92, 246, 0.15);
+            border: 1px solid var(--accent-violet);
+            color: #a78bfa;
+        }
+
+        .badge-ptz {
+            background: rgba(245, 158, 11, 0.15);
+            border: 1px solid #f59e0b;
+            color: #fbbf24;
+        }
+
+        .badge-telreq {
+            background: rgba(59, 130, 246, 0.15);
+            border: 1px solid #3b82f6;
+            color: #60a5fa;
+        }
+
+        .badge-telresp {
+            background: rgba(16, 185, 129, 0.15);
+            border: 1px solid var(--accent-green);
+            color: #34d399;
+        }
+
+        .badge-estop {
+            background: rgba(239, 68, 68, 0.2);
+            border: 1px solid var(--accent-red);
+            color: #f87171;
+            animation: pulse-red-border 1.5s infinite;
+        }
+
+        .badge-heartbeat {
+            background: rgba(107, 114, 128, 0.15);
+            border: 1px solid #6b7280;
+            color: #9ca3af;
+        }
+
+        .badge-unknown {
+            background: rgba(220, 38, 38, 0.1);
+            border: 1px solid #dc2626;
+            color: #f87171;
+        }
+
+        .tx-fields-group {
+            border-top: 1px solid var(--border-color);
+            padding-top: 0.5rem;
+            margin-top: 0.25rem;
+        }
+
+        @keyframes pulse-red-bg {
+            0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4); background: rgba(239, 68, 68, 0.2); }
+            50% { box-shadow: 0 0 10px 4px rgba(239, 68, 68, 0.2); background: rgba(239, 68, 68, 0.45); }
+            100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); background: rgba(239, 68, 68, 0.2); }
+        }
+
+        @keyframes pulse-red-border {
+            0% { border-color: rgba(239, 68, 68, 0.4); }
+            50% { border-color: rgba(239, 68, 68, 1); }
+            100% { border-color: rgba(239, 68, 68, 0.4); }
+        }
+
+        .error-toast {
+            background: var(--accent-red-glow);
+            border: 1px solid var(--accent-red);
+            color: #ffffff;
+            padding: 0.75rem 1.25rem;
+            border-radius: 0.5rem;
+            position: fixed;
+            bottom: 2rem;
+            right: 2rem;
+            z-index: 100;
+            display: none;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+            font-weight: 500;
+            animation: slide-in 0.2s forwards;
+        }
+
+        @keyframes slide-in {
+            from { transform: translateY(1rem); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="header-title-container">
+            <div class="header-logo">
+                <svg viewBox="0 0 24 24">
+                    <path d="M19 15v4H5v-4H3v4c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2v-4h-2M7 10l1.41 1.41L11 8.83V16h2V8.83l2.59 2.58L17 10l-5-5-5 5z"/>
+                </svg>
+            </div>
+            <h1>ROBOLIG LINK VISUALIZER</h1>
+        </div>
+        <div class="connection-badge">
+            <div id="statusDot" class="status-dot"></div>
+            <span id="statusText">DISCONNECTED</span>
+        </div>
+    </header>
+
+    <main>
+        <!-- Sidebar Controls & Telemetry -->
+        <div class="sidebar">
+            <!-- Connection Control Panel -->
+            <div class="panel">
+                <div class="panel-title">PORT CONFIGURATION</div>
+                <div class="info-alert">
+                    Please use Google Chrome, Edge or Opera. Ensure the bridge/receiver device is connected via USB.
+                </div>
+                <button id="connectBtn" class="btn btn-primary">CONNECT PORT</button>
+            </div>
+
+            <!-- Telemetry Metrics -->
+            <div class="panel">
+                <div class="panel-title">TELEMETRY</div>
+                <div class="metrics-grid">
+                    <div class="metric-card">
+                        <div class="metric-label">Packets Received</div>
+                        <div id="metricPackets" class="metric-val">0</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-label">Data Transferred</div>
+                        <div id="metricBytes" class="metric-val">0 <span>bytes</span></div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-label">Throughput</div>
+                        <div id="metricRate" class="metric-val">0.0 <span>Hz</span></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sending commands panel -->
+            <div class="panel">
+                <div class="panel-title">TRANSMIT PACKET</div>
+                <div class="input-group">
+                    <label for="txTypeSelect">Packet Type</label>
+                    <select id="txTypeSelect" class="input-field" disabled style="background: rgba(0, 0, 0, 0.4); color: white;">
+                        <option value="0x0F">Heartbeat (0x0F)</option>
+                        <option value="0x0E">Emergency Stop (0x0E)</option>
+                        <option value="0x01">Vehicle Control (0x01)</option>
+                        <option value="0x02">Arm Control (0x02)</option>
+                        <option value="0x03">PTZ Control (0x03)</option>
+                        <option value="0x04">Telemetry Request (0x04)</option>
+                        <option value="0x05">Telemetry Response (0x05)</option>
+                        <option value="custom">Custom Text Message</option>
+                    </select>
+                </div>
+                
+                <!-- Fields for Vehicle Control -->
+                <div id="txFieldsVehicle" class="tx-fields-group" style="display: none; gap: 0.5rem; flex-direction: column;">
+                    <div class="dash-row">
+                        <label class="dash-label">Move X (-127..127):</label>
+                        <input type="number" id="txX" class="input-field" style="width: 80px; padding: 0.25rem;" value="0" min="-127" max="127">
+                    </div>
+                    <div class="dash-row">
+                        <label class="dash-label">Move Y (-127..127):</label>
+                        <input type="number" id="txY" class="input-field" style="width: 80px; padding: 0.25rem;" value="0" min="-127" max="127">
+                    </div>
+                    <div class="dash-row">
+                        <label class="dash-label">Rotation (-127..127):</label>
+                        <input type="number" id="txRot" class="input-field" style="width: 80px; padding: 0.25rem;" value="0" min="-127" max="127">
+                    </div>
+                    <div class="dash-row">
+                        <label class="dash-label">Throttle (0..255):</label>
+                        <input type="number" id="txThrottle" class="input-field" style="width: 80px; padding: 0.25rem;" value="0" min="0" max="255">
+                    </div>
+                    <div class="dash-row">
+                        <label class="dash-label">Brake (0..255):</label>
+                        <input type="number" id="txBrake" class="input-field" style="width: 80px; padding: 0.25rem;" value="0" min="0" max="255">
+                    </div>
+                    <div class="dash-row">
+                        <label class="dash-label">Boost (0..255):</label>
+                        <input type="number" id="txBoost" class="input-field" style="width: 80px; padding: 0.25rem;" value="0" min="0" max="255">
+                    </div>
+                </div>
+
+                <!-- Fields for Arm Control -->
+                <div id="txFieldsArm" class="tx-fields-group" style="display: none; gap: 0.5rem; flex-direction: column;">
+                    <div class="dash-row">
+                        <label class="dash-label">Shoulder (0..180):</label>
+                        <input type="number" id="txShoulder" class="input-field" style="width: 80px; padding: 0.25rem;" value="90" min="0" max="180">
+                    </div>
+                    <div class="dash-row">
+                        <label class="dash-label">Elbow (0..180):</label>
+                        <input type="number" id="txElbow" class="input-field" style="width: 80px; padding: 0.25rem;" value="90" min="0" max="180">
+                    </div>
+                    <div class="dash-row">
+                        <label class="dash-label">Wrist Pitch (0..180):</label>
+                        <input type="number" id="txWristPitch" class="input-field" style="width: 80px; padding: 0.25rem;" value="90" min="0" max="180">
+                    </div>
+                    <div class="dash-row">
+                        <label class="dash-label">Wrist Roll (0..180):</label>
+                        <input type="number" id="txWristRoll" class="input-field" style="width: 80px; padding: 0.25rem;" value="90" min="0" max="180">
+                    </div>
+                    <div class="dash-row">
+                        <label class="dash-label">Gripper Rot (0..180):</label>
+                        <input type="number" id="txGripperRot" class="input-field" style="width: 80px; padding: 0.25rem;" value="90" min="0" max="180">
+                    </div>
+                    <div class="dash-row">
+                        <label class="dash-label">Gripper (0..255):</label>
+                        <input type="number" id="txGripper" class="input-field" style="width: 80px; padding: 0.25rem;" value="128" min="0" max="255">
+                    </div>
+                </div>
+
+                <!-- Fields for PTZ Control -->
+                <div id="txFieldsPtz" class="tx-fields-group" style="display: none; gap: 0.5rem; flex-direction: column;">
+                    <div class="dash-row">
+                        <label class="dash-label">Pan (-127..127):</label>
+                        <input type="number" id="txPan" class="input-field" style="width: 80px; padding: 0.25rem;" value="0" min="-127" max="127">
+                    </div>
+                    <div class="dash-row">
+                        <label class="dash-label">Tilt (-127..127):</label>
+                        <input type="number" id="txTilt" class="input-field" style="width: 80px; padding: 0.25rem;" value="0" min="-127" max="127">
+                    </div>
+                    <div class="dash-row">
+                        <label class="dash-label">Zoom (-127..127):</label>
+                        <input type="number" id="txZoom" class="input-field" style="width: 80px; padding: 0.25rem;" value="0" min="-127" max="127">
+                    </div>
+                </div>
+
+                <!-- Fields for Custom Text -->
+                <div id="txFieldsCustom" class="tx-fields-group" style="display: block; gap: 0.5rem; flex-direction: column;">
+                    <label for="txInput">Raw text message:</label>
+                    <input id="txInput" type="text" class="input-field" placeholder="Enter message to send..." maxlength="32" disabled>
+                </div>
+
+                <!-- Flags for transmission -->
+                <div id="txFlagsContainer" class="input-group" style="border-top: 1px solid var(--border-color); padding-top: 0.5rem; margin-top: 0.25rem;">
+                    <label style="margin-bottom: 0.25rem;">Packet Flags</label>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.35rem;">
+                        <label class="checkbox-container" style="font-size: 0.75rem;">
+                            <input id="txFlagEstop" type="checkbox"> E-Stop
+                        </label>
+                        <label class="checkbox-container" style="font-size: 0.75rem;">
+                            <input id="txFlagPrecision" type="checkbox"> Precision
+                        </label>
+                        <label class="checkbox-container" style="font-size: 0.75rem;">
+                            <input id="txFlagArmLock" type="checkbox"> Arm Lock
+                        </label>
+                        <label class="checkbox-container" style="font-size: 0.75rem;">
+                            <input id="txFlagVehLock" type="checkbox"> Veh Lock
+                        </label>
+                        <label class="checkbox-container" style="font-size: 0.75rem;">
+                            <input id="txFlagAuto" type="checkbox"> Auto
+                        </label>
+                    </div>
+                </div>
+
+                <button id="sendBtn" class="btn" disabled>SEND PACKET</button>
+            </div>
+        </div>
+
+        <div class="main-content">
+            <!-- Active Robot State Dashboard -->
+            <div id="dashboardSection" class="panel">
+                <div class="panel-title">
+                    <span>ACTIVE ROBOT STATE</span>
+                    <span id="activeTypeBadge" class="flag-pill">NO PACKETS</span>
+                </div>
+                
+                <div id="estopBanner" class="info-alert" style="background: rgba(239, 68, 68, 0.1); border-color: var(--accent-red); color: #ef4444; font-weight: 700; text-align: center; display: none;">
+                    🚨 EMERGENCY STOP LATCHED 🚨
+                </div>
+
+                <div class="dashboard-grid">
+                    <!-- System & Flags Card -->
+                    <div class="dash-card">
+                        <div class="dash-card-header">System Status</div>
+                        <div class="dash-row">
+                            <span class="dash-label">Last Sequence:</span>
+                            <span id="dashSeq" class="dash-value">-</span>
+                        </div>
+                        <div class="dash-row">
+                            <span class="dash-label">App Timestamp:</span>
+                            <span id="dashTime" class="dash-value">-</span>
+                        </div>
+                        <div class="dash-row" style="flex-direction: column; align-items: flex-start; gap: 0.25rem;">
+                            <span class="dash-label">System Flags:</span>
+                            <div style="display: flex; flex-wrap: wrap; gap: 0.25rem; margin-top: 0.1rem;">
+                                <span id="flagEstop" class="flag-pill">E-STOP</span>
+                                <span id="flagPrecision" class="flag-pill">PRECISION</span>
+                                <span id="flagArmLock" class="flag-pill">ARM LOCK</span>
+                                <span id="flagVehLock" class="flag-pill">VEH LOCK</span>
+                                <span id="flagAuto" class="flag-pill">AUTO</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Vehicle Control Card -->
+                    <div class="dash-card">
+                        <div class="dash-card-header">Vehicle Control</div>
+                        <div class="dash-row">
+                            <span class="dash-label">Move X / Y:</span>
+                            <span id="dashMoveXY" class="dash-value">-</span>
+                        </div>
+                        <div class="dash-row">
+                            <span class="dash-label">Rotation:</span>
+                            <span id="dashRot" class="dash-value">-</span>
+                        </div>
+                        <div class="dash-row">
+                            <span class="dash-label">Throttle:</span>
+                            <div style="display: flex; align-items: center; gap: 0.5rem;">
+                                <div class="progress-bar-container"><div id="barThrottle" class="progress-bar-fill"></div></div>
+                                <span id="valThrottle" class="dash-value">-</span>
+                            </div>
+                        </div>
+                        <div class="dash-row">
+                            <span class="dash-label">Brake:</span>
+                            <div style="display: flex; align-items: center; gap: 0.5rem;">
+                                <div class="progress-bar-container"><div id="barBrake" class="progress-bar-fill"></div></div>
+                                <span id="valBrake" class="dash-value">-</span>
+                            </div>
+                        </div>
+                        <div class="dash-row">
+                            <span class="dash-label">Boost:</span>
+                            <div style="display: flex; align-items: center; gap: 0.5rem;">
+                                <div class="progress-bar-container"><div id="barBoost" class="progress-bar-fill"></div></div>
+                                <span id="valBoost" class="dash-value">-</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Arm Control Card -->
+                    <div class="dash-card">
+                        <div class="dash-card-header">Arm Control</div>
+                        <div class="dash-row">
+                            <span class="dash-label">Shoulder / Elbow:</span>
+                            <span id="dashShoulderElbow" class="dash-value">-</span>
+                        </div>
+                        <div class="dash-row">
+                            <span class="dash-label">Wrist Pitch / Roll:</span>
+                            <span id="dashWristPitchRoll" class="dash-value">-</span>
+                        </div>
+                        <div class="dash-row">
+                            <span class="dash-label">Gripper Rotation:</span>
+                            <span id="dashGripperRot" class="dash-value">-</span>
+                        </div>
+                        <div class="dash-row">
+                            <span class="dash-label">Gripper State:</span>
+                            <div style="display: flex; align-items: center; gap: 0.5rem;">
+                                <div class="progress-bar-container"><div id="barGripper" class="progress-bar-fill"></div></div>
+                                <span id="valGripper" class="dash-value">-</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Telemetry Card -->
+                    <div class="dash-card">
+                        <div class="dash-card-header">Telemetry Feedback</div>
+                        <div class="dash-row">
+                            <span class="dash-label">Battery:</span>
+                            <div style="display: flex; align-items: center; gap: 0.5rem;">
+                                <div class="progress-bar-container"><div id="barBattery" class="progress-bar-fill"></div></div>
+                                <span id="valBattery" class="dash-value">-</span>
+                            </div>
+                        </div>
+                        <div class="dash-row">
+                            <span class="dash-label">Signal:</span>
+                            <div style="display: flex; align-items: center; gap: 0.5rem;">
+                                <div class="progress-bar-container"><div id="barSignal" class="progress-bar-fill"></div></div>
+                                <span id="valSignal" class="dash-value">-</span>
+                            </div>
+                        </div>
+                        <div class="dash-row">
+                            <span class="dash-label">Speed / Temp:</span>
+                            <span id="dashSpeedTemp" class="dash-value">-</span>
+                        </div>
+                        <div class="dash-row">
+                            <span class="dash-label">Mode / Error:</span>
+                            <span id="dashModeError" class="dash-value">-</span>
+                        </div>
+                        <div class="dash-row">
+                            <span class="dash-label">Motor / Arm Current:</span>
+                            <span id="dashCurrents" class="dash-value">-</span>
+                        </div>
+                        <div class="dash-row">
+                            <span class="dash-label">CPU Load:</span>
+                            <div style="display: flex; align-items: center; gap: 0.5rem;">
+                                <div class="progress-bar-container"><div id="barCpu" class="progress-bar-fill"></div></div>
+                                <span id="valCpu" class="dash-value">-</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Live Terminal Stream -->
+            <div class="console-container">
+                <div class="console-header">
+                    <div>LIVE PACKET INGEST STREAM</div>
+                    <div class="console-controls">
+                        <label class="checkbox-container">
+                            <input id="autoscrollCheck" type="checkbox" checked> Auto-Scroll
+                        </label>
+                        <button id="clearBtn" class="btn" style="padding: 0.35rem 0.75rem; font-size: 0.8rem;">CLEAR</button>
+                    </div>
+                </div>
+                <div id="consoleBody" class="console-body">
+                    <div style="color: var(--text-secondary); text-align: center; margin-top: 3rem;" id="noDataMsg">
+                        No active port connection. Connect a device to begin displaying packet stream.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <div id="errorToast" class="error-toast"></div>
+
+    <script>
+        // Web Serial API objects
+        let port = null;
+        let reader = null;
+        let writer = null;
+        let keepReading = true;
+        let readLoopPromise = null;
+
+        // Telemetry state
+        let packetCount = 0;
+        let totalBytes = 0;
+        let packetRates = [];
+        let rateInterval = null;
+        let lastSecondPackets = 0;
+        let txSeq = 0;
+
+        // UI elements
+        const connectBtn = document.getElementById('connectBtn');
+        const sendBtn = document.getElementById('sendBtn');
+        const txTypeSelect = document.getElementById('txTypeSelect');
+        const txInput = document.getElementById('txInput');
+        const clearBtn = document.getElementById('clearBtn');
+        const autoscrollCheck = document.getElementById('autoscrollCheck');
+        const consoleBody = document.getElementById('consoleBody');
+        const statusDot = document.getElementById('statusDot');
+        const statusText = document.getElementById('statusText');
+        const metricPackets = document.getElementById('metricPackets');
+        const metricBytes = document.getElementById('metricBytes');
+        const metricRate = document.getElementById('metricRate');
+        const noDataMsg = document.getElementById('noDataMsg');
+        const errorToast = document.getElementById('errorToast');
+
+        // Fields Groups
+        const txFieldsVehicle = document.getElementById('txFieldsVehicle');
+        const txFieldsArm = document.getElementById('txFieldsArm');
+        const txFieldsPtz = document.getElementById('txFieldsPtz');
+        const txFieldsCustom = document.getElementById('txFieldsCustom');
+
+        // Check compatibility on load
+        if (!("serial" in navigator)) {
+            showError("Web Serial API is not supported by your browser. Please use Chrome, Edge or Opera.");
+            connectBtn.disabled = true;
+        }
+
+        // Connect/Disconnect Button Handler
+        connectBtn.addEventListener('click', async () => {
+            if (port) {
+                await disconnect();
+            } else {
+                await connect();
+            }
+        });
+
+        // Clear button handler
+        clearBtn.addEventListener('click', () => {
+            const rows = consoleBody.querySelectorAll('.packet-row');
+            rows.forEach(r => r.remove());
+            if (noDataMsg && !port) {
+                noDataMsg.style.display = 'block';
+            }
+        });
+
+        // Dropdown toggle handler
+        txTypeSelect.addEventListener('change', () => {
+            const val = txTypeSelect.value;
+            txFieldsVehicle.style.display = 'none';
+            txFieldsArm.style.display = 'none';
+            txFieldsPtz.style.display = 'none';
+            txFieldsCustom.style.display = 'none';
+
+            if (val === '0x01') {
+                txFieldsVehicle.style.display = 'flex';
+            } else if (val === '0x02') {
+                txFieldsArm.style.display = 'flex';
+            } else if (val === '0x03') {
+                txFieldsPtz.style.display = 'flex';
+            } else if (val === 'custom') {
+                txFieldsCustom.style.display = 'flex';
+            }
+        });
+
+        // Send Packet button handler
+        sendBtn.addEventListener('click', async () => {
+            await sendPacket();
+        });
+
+        txInput.addEventListener('keydown', async (e) => {
+            if (e.key === 'Enter') {
+                await sendPacket();
+            }
+        });
+
+        function showError(message) {
+            errorToast.textContent = message;
+            errorToast.style.display = 'block';
+            setTimeout(() => {
+                errorToast.style.display = 'none';
+            }, 5000);
+        }
+
+        function setTxFieldsEnabled(enabled) {
+            txTypeSelect.disabled = !enabled;
+            
+            // Flags checkboxes
+            document.getElementById('txFlagEstop').disabled = !enabled;
+            document.getElementById('txFlagPrecision').disabled = !enabled;
+            document.getElementById('txFlagArmLock').disabled = !enabled;
+            document.getElementById('txFlagVehLock').disabled = !enabled;
+            document.getElementById('txFlagAuto').disabled = !enabled;
+
+            // Vehicle fields
+            document.getElementById('txX').disabled = !enabled;
+            document.getElementById('txY').disabled = !enabled;
+            document.getElementById('txRot').disabled = !enabled;
+            document.getElementById('txThrottle').disabled = !enabled;
+            document.getElementById('txBrake').disabled = !enabled;
+            document.getElementById('txBoost').disabled = !enabled;
+
+            // Arm fields
+            document.getElementById('txShoulder').disabled = !enabled;
+            document.getElementById('txElbow').disabled = !enabled;
+            document.getElementById('txWristPitch').disabled = !enabled;
+            document.getElementById('txWristRoll').disabled = !enabled;
+            document.getElementById('txGripperRot').disabled = !enabled;
+            document.getElementById('txGripper').disabled = !enabled;
+
+            // PTZ fields
+            document.getElementById('txPan').disabled = !enabled;
+            document.getElementById('txTilt').disabled = !enabled;
+            document.getElementById('txZoom').disabled = !enabled;
+
+            // Custom input
+            txInput.disabled = !enabled;
+            
+            // Send button
+            sendBtn.disabled = !enabled;
+        }
+
+        async function connect() {
+            try {
+                port = await navigator.serial.requestPort();
+                await port.open({ baudRate: 115200 });
+                
+                // Set UI state to connected
+                connectBtn.textContent = 'DISCONNECT PORT';
+                connectBtn.className = 'btn btn-danger';
+                statusDot.classList.add('connected');
+                statusText.textContent = 'CONNECTED';
+                setTxFieldsEnabled(true);
+                if (noDataMsg) noDataMsg.style.display = 'none';
+
+                // Setup streams
+                writer = port.writable.getWriter();
+                
+                // Reset metrics
+                packetCount = 0;
+                totalBytes = 0;
+                lastSecondPackets = 0;
+                updateMetrics();
+                
+                // Ingest Loop starts
+                keepReading = true;
+                readLoopPromise = readLoop();
+                
+                // Throughput calculation interval
+                rateInterval = setInterval(() => {
+                    metricRate.innerHTML = `${lastSecondPackets.toFixed(1)} <span>Hz</span>`;
+                    lastSecondPackets = 0;
+                }, 1000);
+
+            } catch (err) {
+                console.error(err);
+                showError("Failed to open serial port: " + err.message);
+                port = null;
+            }
+        }
+
+        async function disconnect() {
+            keepReading = false;
+            if (reader) {
+                try {
+                    await reader.cancel();
+                } catch (e) {}
+            }
+            if (readLoopPromise) {
+                await readLoopPromise;
+            }
+            if (writer) {
+                writer.releaseLock();
+                writer = null;
+            }
+            if (rateInterval) {
+                clearInterval(rateInterval);
+                rateInterval = null;
+            }
+            if (port) {
+                try {
+                    await port.close();
+                } catch (e) {}
+                port = null;
+            }
+
+            // Update UI state
+            connectBtn.textContent = 'CONNECT PORT';
+            connectBtn.className = 'btn btn-primary';
+            statusDot.classList.remove('connected');
+            statusText.textContent = 'DISCONNECTED';
+            setTxFieldsEnabled(false);
+            metricRate.innerHTML = `0.0 <span>Hz</span>`;
+        }
+
+        // Live reading loop
+        async function readLoop() {
+            let buffer = new Uint8Array(0);
+
+            while (port && port.readable && keepReading) {
+                try {
+                    reader = port.readable.getReader();
+                    
+                    while (keepReading) {
+                        const { value, done } = await reader.read();
+                        if (done) {
+                            break;
+                        }
+                        if (value) {
+                            const temp = new Uint8Array(buffer.length + value.length);
+                            temp.set(buffer);
+                            temp.set(value, buffer.length);
+                            buffer = temp;
+
+                            // Process buffer aligning to 0xAA
+                            while (buffer.length > 0) {
+                                const aaIdx = buffer.indexOf(0xAA);
+                                if (aaIdx === -1) {
+                                    buffer = new Uint8Array(0);
+                                    break;
+                                }
+                                if (aaIdx > 0) {
+                                    buffer = buffer.slice(aaIdx);
+                                }
+                                if (buffer.length >= 32) {
+                                    const packet = buffer.slice(0, 32);
+                                    buffer = buffer.slice(32);
+                                    handleReceivedPacket(packet);
+                                } else {
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                } catch (err) {
+                    console.error("Read error:", err);
+                    if (keepReading) {
+                        showError("Serial connection lost: " + err.message);
+                        disconnect();
+                    }
+                    break;
+                } finally {
+                    if (reader) {
+                        reader.releaseLock();
+                        reader = null;
+                    }
+                }
+            }
+        }
+
+        // Parse Helper Functions
+        function readInt8(arr, offset) {
+            const val = arr[offset];
+            return val >= 128 ? val - 256 : val;
+        }
+
+        function readUint16LE(arr, offset) {
+            return arr[offset] | (arr[offset+1] << 8);
+        }
+
+        function calculateXorChecksum(packet) {
+            let xor = 0;
+            for (let i = 0; i < 31; i++) {
+                xor ^= packet[i];
+            }
+            return xor;
+        }
+
+        function toggleFlagBadge(el, active) {
+            if (!el) return;
+            if (active) {
+                el.classList.add('active');
+            } else {
+                el.classList.remove('active');
+            }
+        }
+
+        function clamp(val, min, max) {
+            return Math.max(min, Math.min(max, val));
+        }
+
+        // Render packets & update dashboard
+        function handleReceivedPacket(packet) {
+            packetCount++;
+            totalBytes += 32;
+            lastSecondPackets++;
+
+            updateMetrics();
+
+            // Validate Checksum
+            const calculated = calculateXorChecksum(packet);
+            const actual = packet[31];
+            const isChecksumValid = (calculated === actual);
+
+            // Convert to HEX string
+            const hexArray = Array.from(packet).map(b => b.toString(16).padStart(2, '0').toUpperCase());
+            const hexStr = hexArray.join(' ');
+
+            // Convert to ASCII representation
+            let asciiStr = '';
+            for (let i = 0; i < packet.length; i++) {
+                const charCode = packet[i];
+                if (charCode >= 32 && charCode <= 126) {
+                    asciiStr += String.fromCharCode(charCode);
+                } else if (charCode === 0) {
+                    asciiStr += ' ';
+                } else {
+                    asciiStr += '.';
+                }
+            }
+
+            // Render row in console stream
+            const row = document.createElement('div');
+            row.className = 'packet-row' + (isChecksumValid ? '' : ' checksum-error');
+            
+            const timestamp = new Date().toLocaleTimeString() + '.' + String(new Date().getMilliseconds()).padStart(3, '0');
+            
+            let badge = '';
+            if (!isChecksumValid) {
+                badge = `<span class="flag-pill active" style="background: var(--accent-red); margin-left: 0.5rem; font-size: 0.7rem; box-shadow: 0 0 10px rgba(239,68,68,0.5);">BAD CHECKSUM (Calc: ${calculated.toString(16).padStart(2, '0').toUpperCase()} vs Act: ${actual.toString(16).padStart(2, '0').toUpperCase()})</span>`;
+            }
+            
+            row.innerHTML = `
+                <div class="packet-meta">[#${packetCount}] ${timestamp}${badge}</div>
+                <div class="packet-hex">${hexStr}</div>
+                <div class="packet-ascii">${escapeHtml(asciiStr)}</div>
+            `;
+
+            consoleBody.appendChild(row);
+
+            const rows = consoleBody.querySelectorAll('.packet-row');
+            if (rows.length > 300) {
+                rows[0].remove();
+            }
+
+            if (autoscrollCheck.checked) {
+                consoleBody.scrollTop = consoleBody.scrollHeight;
+            }
+
+            // If Checksum is valid, parse and update the Dashboard UI
+            if (isChecksumValid) {
+                const type = packet[1];
+                const sequence = packet[2];
+                const flags = packet[3];
+                const payload = packet.slice(4, 28);
+                const packetTimestamp = packet[28] | (packet[29] << 8) | (packet[30] << 16);
+
+                // Update type badge
+                let typeStr = "UNKNOWN (0x" + type.toString(16).toUpperCase().padStart(2, '0') + ")";
+                if (type === 0x01) typeStr = "VEHICLE CONTROL (0x01)";
+                else if (type === 0x02) typeStr = "ARM CONTROL (0x02)";
+                else if (type === 0x03) typeStr = "PTZ CONTROL (0x03)";
+                else if (type === 0x04) typeStr = "TELEMETRY REQ (0x04)";
+                else if (type === 0x05) typeStr = "TELEMETRY RESP (0x05)";
+                else if (type === 0x0E) typeStr = "EMERGENCY STOP (0x0E)";
+                else if (type === 0x0F) typeStr = "HEARTBEAT (0x0F)";
+
+                const activeTypeBadge = document.getElementById('activeTypeBadge');
+                activeTypeBadge.textContent = typeStr;
+                
+                // Highlight type badge based on activity
+                if (type === 0x0E) {
+                    activeTypeBadge.style.background = 'var(--accent-red)';
+                    activeTypeBadge.style.boxShadow = '0 0 10px rgba(239, 68, 68, 0.5)';
+                } else if (type === 0x0F) {
+                    activeTypeBadge.style.background = 'rgba(255, 255, 255, 0.1)';
+                    activeTypeBadge.style.boxShadow = 'none';
+                } else {
+                    activeTypeBadge.style.background = 'rgba(59, 130, 246, 0.2)';
+                    activeTypeBadge.style.boxShadow = '0 0 10px rgba(59, 130, 246, 0.3)';
+                }
+
+                // General status
+                document.getElementById('dashSeq').textContent = sequence;
+                document.getElementById('dashTime').textContent = packetTimestamp + " ms";
+
+                // Flags
+                const estop = (flags & 0x01) !== 0;
+                const precision = (flags & 0x02) !== 0;
+                const armLock = (flags & 0x04) !== 0;
+                const vehLock = (flags & 0x08) !== 0;
+                const autoMode = (flags & 0x10) !== 0;
+
+                toggleFlagBadge(document.getElementById('flagEstop'), estop);
+                toggleFlagBadge(document.getElementById('flagPrecision'), precision);
+                toggleFlagBadge(document.getElementById('flagArmLock'), armLock);
+                toggleFlagBadge(document.getElementById('flagVehLock'), vehLock);
+                toggleFlagBadge(document.getElementById('flagAuto'), autoMode);
+
+                document.getElementById('estopBanner').style.display = estop ? 'block' : 'none';
+
+                // Payload Specific Decoding
+                if (type === 0x01) {
+                    // Vehicle Control
+                    const moveX = readInt8(payload, 0);
+                    const moveY = readInt8(payload, 1);
+                    const rotation = readInt8(payload, 2);
+                    const throttle = payload[3];
+                    const brake = payload[4];
+                    const boost = payload[5];
+
+                    document.getElementById('dashMoveXY').textContent = `${moveX} / ${moveY}`;
+                    document.getElementById('dashRot').textContent = rotation;
+                    
+                    document.getElementById('valThrottle').textContent = throttle;
+                    document.getElementById('barThrottle').style.width = `${(throttle / 255) * 100}%`;
+                    
+                    document.getElementById('valBrake').textContent = brake;
+                    document.getElementById('barBrake').style.width = `${(brake / 255) * 100}%`;
+                    
+                    document.getElementById('valBoost').textContent = boost;
+                    document.getElementById('barBoost').style.width = `${(boost / 255) * 100}%`;
+
+                } else if (type === 0x02) {
+                    // Arm Control
+                    const shoulder = payload[0];
+                    const elbow = payload[1];
+                    const wristPitch = payload[2];
+                    const wristRoll = payload[3];
+                    const gripperRot = payload[4];
+                    const gripper = payload[5];
+
+                    document.getElementById('dashShoulderElbow').textContent = `${shoulder}° / ${elbow}°`;
+                    document.getElementById('dashWristPitchRoll').textContent = `${wristPitch}° / ${wristRoll}°`;
+                    document.getElementById('dashGripperRot').textContent = `${gripperRot}°`;
+                    
+                    document.getElementById('valGripper').textContent = gripper;
+                    document.getElementById('barGripper').style.width = `${(gripper / 255) * 100}%`;
+
+                } else if (type === 0x05) {
+                    // Telemetry Response
+                    const battery = payload[0];
+                    const signal = payload[1];
+                    const speed = readUint16LE(payload, 2);
+                    const temp = readInt8(payload, 4);
+                    const mode = payload[5];
+                    const motorCurrent = readUint16LE(payload, 6);
+                    const armCurrent = readUint16LE(payload, 8);
+                    const cpuLoad = payload[10];
+
+                    document.getElementById('valBattery').textContent = `${battery}%`;
+                    document.getElementById('barBattery').style.width = `${battery}%`;
+                    
+                    document.getElementById('valSignal').textContent = `${signal}%`;
+                    document.getElementById('barSignal').style.width = `${signal}%`;
+                    
+                    document.getElementById('dashSpeedTemp').textContent = `${speed} cm/s / ${temp}°C`;
+                    document.getElementById('dashModeError').textContent = `Mode ${mode}`;
+                    document.getElementById('dashCurrents').textContent = `Mtr: ${motorCurrent} mA / Arm: ${armCurrent} mA`;
+                    
+                    document.getElementById('valCpu').textContent = `${cpuLoad}%`;
+                    document.getElementById('barCpu').style.width = `${cpuLoad}%`;
+                }
+            }
+        }
+
+        function escapeHtml(unsafe) {
+            return unsafe
+                 .replace(/&/g, "&amp;")
+                 .replace(/</g, "&lt;")
+                 .replace(/>/g, "&gt;")
+                 .replace(/"/g, "&quot;")
+                 .replace(/'/g, "&#039;");
+        }
+
+        function updateMetrics() {
+            metricPackets.textContent = packetCount;
+            metricBytes.innerHTML = `${totalBytes} <span>bytes</span>`;
+        }
+
+        // Construct & transmit packet over serial link
+        async function sendPacket() {
+            if (!writer) return;
+
+            const packet = new Uint8Array(32);
+            packet[0] = 0xAA; // Header
+
+            const typeVal = txTypeSelect.value;
+            let typeByte = 0;
+            if (typeVal === 'custom') {
+                typeByte = 0x00;
+            } else {
+                typeByte = parseInt(typeVal);
+            }
+            packet[1] = typeByte;
+            
+            // Sequence number
+            packet[2] = txSeq & 0xFF;
+            txSeq = (txSeq + 1) & 0xFF;
+
+            // Flags
+            let flags = 0;
+            if (document.getElementById('txFlagEstop').checked) flags |= 0x01;
+            if (document.getElementById('txFlagPrecision').checked) flags |= 0x02;
+            if (document.getElementById('txFlagArmLock').checked) flags |= 0x04;
+            if (document.getElementById('txFlagVehLock').checked) flags |= 0x08;
+            if (document.getElementById('txFlagAuto').checked) flags |= 0x10;
+            packet[3] = flags;
+
+            // Payload (bytes 4..27)
+            if (typeVal === '0x01') {
+                packet[4] = clamp(parseInt(document.getElementById('txX').value) || 0, -127, 127);
+                packet[5] = clamp(parseInt(document.getElementById('txY').value) || 0, -127, 127);
+                packet[6] = clamp(parseInt(document.getElementById('txRot').value) || 0, -127, 127);
+                packet[7] = clamp(parseInt(document.getElementById('txThrottle').value) || 0, 0, 255);
+                packet[8] = clamp(parseInt(document.getElementById('txBrake').value) || 0, 0, 255);
+                packet[9] = clamp(parseInt(document.getElementById('txBoost').value) || 0, 0, 255);
+            } else if (typeVal === '0x02') {
+                packet[4] = clamp(parseInt(document.getElementById('txShoulder').value) || 90, 0, 180);
+                packet[5] = clamp(parseInt(document.getElementById('txElbow').value) || 90, 0, 180);
+                packet[6] = clamp(parseInt(document.getElementById('txWristPitch').value) || 90, 0, 180);
+                packet[7] = clamp(parseInt(document.getElementById('txWristRoll').value) || 90, 0, 180);
+                packet[8] = clamp(parseInt(document.getElementById('txGripperRot').value) || 90, 0, 180);
+                packet[9] = clamp(parseInt(document.getElementById('txGripper').value) || 128, 0, 255);
+            } else if (typeVal === '0x03') {
+                packet[4] = clamp(parseInt(document.getElementById('txPan').value) || 0, -127, 127);
+                packet[5] = clamp(parseInt(document.getElementById('txTilt').value) || 0, -127, 127);
+                packet[6] = clamp(parseInt(document.getElementById('txZoom').value) || 0, -127, 127);
+            } else if (typeVal === 'custom') {
+                const text = txInput.value;
+                const encoder = new TextEncoder();
+                const textBytes = encoder.encode(text);
+                for (let i = 0; i < 24; i++) {
+                    if (i < textBytes.length) {
+                        packet[4 + i] = textBytes[i];
+                    } else {
+                        packet[4 + i] = 0;
+                    }
+                }
+            }
+
+            // Timestamp (bytes 28..30)
+            const elapsed = Math.floor(performance.now());
+            packet[28] = elapsed & 0xFF;
+            packet[29] = (elapsed >> 8) & 0xFF;
+            packet[30] = (elapsed >> 16) & 0xFF;
+
+            // Checksum (byte 31)
+            packet[31] = calculateXorChecksum(packet);
+
+            try {
+                await writer.write(packet);
+                if (typeVal === 'custom') {
+                    txInput.value = '';
+                }
+            } catch (err) {
+                console.error("Write error:", err);
+                showError("Failed to send packet: " + err.message);
+            }
+        }
+    </script>
+</body>
+</html>
